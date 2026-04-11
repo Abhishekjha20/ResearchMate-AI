@@ -6,7 +6,6 @@ import {
   AiReport,
   ChatMessage,
 } from "../models/index.js";
-import fs from "fs";
 
 // ──────────────── GET /all ────────────────
 // @desc    Get full research history of logged-in user
@@ -131,12 +130,6 @@ export const deleteSessionHistory = async (req, res, next) => {
       return res.status(404).json({ success: false, message: "Session not found" });
     }
 
-    // Get PDF file paths before deleting DB records
-    const documents = await UploadedDocument.findAll({
-      where: { session_id: session.id },
-      attributes: ["file_path"],
-    });
-
     // Delete all related records
     await Promise.all([
       UploadedDocument.destroy({ where: { session_id: session.id } }),
@@ -148,13 +141,6 @@ export const deleteSessionHistory = async (req, res, next) => {
 
     // Delete session
     await session.destroy();
-
-    // Clean up uploaded files from disk
-    for (const doc of documents) {
-      if (doc.file_path && fs.existsSync(doc.file_path)) {
-        fs.unlinkSync(doc.file_path);
-      }
-    }
 
     res.status(200).json({
       success: true,

@@ -17,10 +17,6 @@ const UploadedDocument = sequelize.define(
       type: DataTypes.STRING(255),
       allowNull: false,
     },
-    file_path: {
-      type: DataTypes.STRING(500),
-      allowNull: false,
-    },
     extracted_text: {
       type: DataTypes.TEXT("long"),
       allowNull: true,

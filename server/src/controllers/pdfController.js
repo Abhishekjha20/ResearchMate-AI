@@ -1,4 +1,3 @@
-import fs from "fs";
 import pdfParse from "pdf-parse";
 import { UploadedDocument, ResearchSession } from "../models/index.js";
 
@@ -10,8 +9,6 @@ export const uploadPdf = async (req, res, next) => {
 
     // Validate session_id
     if (!session_id) {
-      // Remove uploaded file if validation fails
-      if (req.file) fs.unlinkSync(req.file.path);
       return res.status(400).json({
         success: false,
         message: "Please provide session_id",
@@ -32,23 +29,20 @@ export const uploadPdf = async (req, res, next) => {
     });
 
     if (!session) {
-      fs.unlinkSync(req.file.path);
       return res.status(404).json({
         success: false,
         message: "Research session not found",
       });
     }
 
-    // Extract text from PDF
-    const pdfBuffer = fs.readFileSync(req.file.path);
-    const pdfData = await pdfParse(pdfBuffer);
+    // Extract text from PDF buffer (memory storage)
+    const pdfData = await pdfParse(req.file.buffer);
     const extractedText = pdfData.text;
 
     // Save to DB
     const document = await UploadedDocument.create({
       session_id,
       file_name: req.file.originalname,
-      file_path: req.file.path,
       extracted_text: extractedText,
     });
 
@@ -59,16 +53,11 @@ export const uploadPdf = async (req, res, next) => {
         id: document.id,
         session_id: document.session_id,
         file_name: document.file_name,
-        file_path: document.file_path,
         text_length: extractedText.length,
         created_at: document.created_at,
       },
     });
   } catch (error) {
-    // Clean up file on error
-    if (req.file && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-    }
     next(error);
   }
 };
@@ -152,11 +141,7 @@ export const deletePdf = async (req, res, next) => {
       });
     }
 
-    // Delete physical file
-    if (fs.existsSync(document.file_path)) {
-      fs.unlinkSync(document.file_path);
-    }
-
+    // Delete record
     await document.destroy();
 
     res.status(200).json({
