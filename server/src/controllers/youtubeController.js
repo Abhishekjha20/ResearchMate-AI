@@ -1,4 +1,4 @@
-import { YoutubeTranscript } from "youtube-transcript/dist/youtube-transcript.esm.js";
+import { fetchTranscript } from "youtube-transcript";
 import { YoutubeSource, ResearchSession } from "../models/index.js";
 
 // Helper: extract video ID from URL
@@ -45,7 +45,7 @@ export const analyzeYoutube = async (req, res, next) => {
     // Fetch transcript
     let transcriptData;
     try {
-      transcriptData = await YoutubeTranscript.fetchTranscript(videoId);
+      transcriptData = await fetchTranscript(videoId);
     } catch (err) {
       return res.status(400).json({
         success: false,
